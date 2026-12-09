@@ -1,0 +1,163 @@
+/* Template from Michaël Gharbi and MipNeRF360. */
+body {
+    padding-bottom: 40px;
+}
+
+.list-inline {
+    list-style: none;
+    margin-left: -0.5em;
+    margin-right: -0.5em;
+    padding-left: 0;
+}
+
+.list-inline>li {
+    display: inline-block;
+    margin-left: 0.5em;
+    margin-right: 0.5em;
+}
+
+.comp-margin {
+    margin-top: 30px;
+}
+
+.video {
+    width: 100%;
+    height: auto;
+}
+
+.videoMerge {
+    width: 100%;
+    display: block;
+    margin: 0 auto;
+    border-radius: 6px;
+}
+
+.slider-caption {
+    margin-top: 6px;
+    color: #666;
+    font-size: 15px;
+}
+
+.hero-slider-caption {
+    color: #E07B39;
+    font-size: 18px;
+    font-weight: 700;
+    margin: 4px 0 18px;
+}
+
+.figure-full {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 10px auto;
+}
+
+.figure-caption {
+    color: #555;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.c-orange {
+    color: #E07B39;
+    font-weight: 600;
+}
+
+.c-blue {
+    color: #3A6FB0;
+    font-weight: 600;
+}
+
+.clip-card {
+    margin-bottom: 25px;
+}
+
+.clip-card h4 {
+    font-weight: 600;
+}
+
+/* distance to the ground-truth scan, as in the teaser: tau/2 (clay) to 2 tau (red) */
+.dist-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #444;
+}
+
+.dist-legend .bar {
+    display: inline-block;
+    width: 140px;
+    height: 12px;
+    border-radius: 3px;
+    background: linear-gradient(to right, #9FA8B5, #C0392B);
+}
+
+.results-table-wrapper {
+    overflow-x: auto;
+    margin: 10px 0 5px;
+}
+
+.results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: center;
+}
+
+.results-table th,
+.results-table td {
+    border: 1px solid #dfe3ef;
+    padding: 5px 7px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.results-table th:first-child,
+.results-table td:first-child {
+    text-align: left;
+}
+
+.results-table thead th {
+    background: #161b2c;
+    color: #fff;
+    font-weight: 600;
+}
+
+.results-table .section-label td {
+    background: #f2f2ff;
+    font-style: italic;
+    font-weight: 600;
+}
+
+.results-table .ours-row td {
+    border-top: 2px solid #9aa6d8;
+}
+
+/* the paper's colors */
+.metric-first {
+    background: #FFB3B3;
+    font-weight: 700;
+}
+
+.metric-second {
+    background: #FFDAB3;
+    text-decoration: underline;
+}
+
+.metric-third {
+    background: #FFFFB3;
+}
+
+.results-caption {
+    font-size: 13px;
+    color: #50668c;
+    margin: 4px 0 20px;
+}
+
+@media (max-width: 768px) {
+    .results-table {
+        font-size: 11px;
+    }
+}
+

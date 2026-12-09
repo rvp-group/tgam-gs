@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Triangulation-Guided and Adaptive Matching for 3DGS Surface Reconstruction</title>
+    <meta name="description"
+        content="Triangulation-Guided and Adaptive Matching for 3DGS Surface Reconstruction: neighbor view selection by triangulation angle and a bilateral NCC window for the multi-view loss of Gaussian Splatting.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://rvp-group.github.io/tgam-gs/">
+    <meta property="og:title" content="Triangulation-Guided and Adaptive Matching for 3DGS Surface Reconstruction">
+    <meta property="og:image" content="https://rvp-group.github.io/tgam-gs/assets/img/teaser.jpg">
+    <meta property="og:description" content="Neighbor views at a wide triangulation angle and a bilateral NCC window for the multi-view loss of Gaussian Splatting surface reconstruction.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://rvp-group.github.io/tgam-gs/assets/img/teaser.jpg">
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.3.5/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/video_comparison.js"></script>
+</head>
+
+<body>
+    <div class="container" id="main">
+        <div class="row">
+            <h2 class="col-md-12 text-center">
+                <b>Triangulation-Guided and Adaptive Matching</b><br>for 3DGS Surface Reconstruction
+            </h2>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12 text-center">
+                <ul class="list-inline" style="font-size: 1.15em;">
+                    <li><a href="https://lderebotti.github.io">Lorenzo De Rebotti</a><sup>1</sup></li>
+                    <li><a href="https://emanuelegiacomini.github.io/">Emanuele Giacomini</a><sup>1</sup></li>
+                    <li><a href="https://digiamm.github.io/">Luca Di Giammarino</a><sup>1</sup></li>
+                    <li><a href="https://oswaldm.github.io/">Martin R. Oswald</a><sup>2</sup></li>
+                    <li><a href="https://sites.google.com/dis.uniroma1.it/grisetti/home">Giorgio Grisetti</a><sup>1</sup></li>
+                </ul>
+                <ul class="list-inline">
+                    <li><sup>1</sup>Sapienza University of Rome, Italy</li>
+                    <li><sup>2</sup>University of St.&nbsp;Gallen, Switzerland</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 col-md-offset-3 text-center">
+                <ul class="nav nav-pills nav-justified">
+                    <li>
+                        <a href="https://arxiv.org/abs/2612.08286">
+                            <img src="assets/img/arXiv.png" height="60" alt="">
+                            <h4><strong>arXiv</strong></h4>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="https://arxiv.org/pdf/2612.08286">
+                            <img src="assets/img/paper.png" height="60" alt="">
+                            <h4><strong>Paper</strong></h4>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="https://github.com/rvp-group/tgam-gs">
+                            <img src="assets/img/github.png" height="60" alt="">
+                            <h4><strong>Code</strong></h4>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <p class="text-center" style="font-size: 1.3em; margin-top: 15px;">
+            A multi-view loss for Gaussian Splatting that pairs each view with
+            <span class="c-orange">neighbors at a wide triangulation angle</span><br>
+            and compares patches with a <span class="c-blue">bilateral window</span> that does not cross intensity edges.
+        </p>
+
+        <div class="row">
+            <div class="col-md-12">
+                <img class="figure-full" src="assets/img/teaser.jpg"
+                    alt="Ignatius: 3DGS rendering and extracted mesh, with zooms colored by distance to the ground-truth scan for GGGS, Gaussian Wrapping, and ours">
+                <p class="figure-caption text-center">
+                    Ignatius: 3DGS rendering (left) and extracted mesh (right). Our multi-view loss pairs a reference
+                    camera (black) with neighbors that form a wide triangulation angle (<span class="c-orange">orange</span>)
+                    instead of the nearest ones (gray), and its bilateral NCC ignores the pixels of a patch across an
+                    edge (<span class="c-blue">blue</span>). Circles: GGGS, Gaussian Wrapping, and ours, colored by
+                    distance to the ground-truth scan (&tau;: F-score threshold).
+                </p>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12 text-center">
+                <p class="hero-slider-caption">Move the mouse over the clip to compare GGGS (left) with ours (right)</p>
+            </div>
+            <div class="col-md-10 col-md-offset-1 clip-card">
+                <video class="video" id="clip-ignatius" loop playsinline muted preload="none" data-src="video/tnt_Ignatius.mp4"
+                    poster="video/tnt_Ignatius_poster.jpg" onplay="resizeAndPlay(this)"></video>
+                <canvas height=0 class="videoMerge" id="clip-ignatiusMerge"></canvas>
+                <p class="slider-caption text-center">Ignatius: mesh normals, then distance to the ground-truth scan&emsp;<span class="dist-legend">Distance to ground truth&ensp;&tau;/2 <span class="bar"></span> 2&tau;</span></p>
+            </div>
+        </div>
+
+        <div class="row comp-margin">
+            <div class="col-md-8 col-md-offset-2">
+                <h3>Abstract</h3>
+                <p class="text-justify">
+                    The most accurate surface reconstruction methods built on 3D Gaussian Splatting use the multi-view
+                    loss of Multi-View Stereo (MVS).
+                    However, they select neighbor views by camera pose alone and compare small, unweighted patches.
+                    The depth is thus poorly constrained along camera paths, where adjacent views have a short baseline,
+                    and on textureless surfaces.
+                    Classical MVS addresses these problems with view selection and weighted windows, but not for a
+                    geometry that evolves during training.
+                    We propose to adapt both to the evolving Gaussian geometry.
+                    First, once the geometry has formed, we select the neighbor views that together triangulate most of
+                    the rendered depth at a wide angle.
+                    Second, we compare patches with a wide bilateral window, which gathers faint texture without
+                    crossing intensity edges while the geometry forms, and then narrows to recover curved detail.
+                    With one set of parameters for every dataset, we reconstruct the most accurate surfaces among the
+                    compared methods without monocular priors on object, outdoor, and indoor scenes.
+                    On textureless rooms, a method with a monocular prior leads, and our loss improves it.
+                </p>
+            </div>
+        </div>
+
+        <div class="row comp-margin" id="video">
+            <div class="col-md-8 col-md-offset-2">
+                <h3>Video</h3>
+                <video class="video" controls playsinline preload="metadata" poster="video/supplementary_poster.jpg"
+                    src="video/supplementary.mp4"></video>
+            </div>
+        </div>
+
+        <div class="row comp-margin">
+            <div class="col-md-12 text-center">
+                <h3>Mesh Comparisons</h3>
+                <p class="slider-caption">GGGS (left) and ours (right), as in the clip above</p>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 clip-card">
+                <h4 class="text-center">Courthouse (Tanks and Temples)</h4>
+                <video class="video" id="clip-courthouse" loop playsinline muted preload="none" data-src="video/tnt_Courthouse.mp4"
+                    poster="video/tnt_Courthouse_poster.jpg" onplay="resizeAndPlay(this)"></video>
+                <canvas height=0 class="videoMerge" id="clip-courthouseMerge"></canvas>
+                <p class="slider-caption text-center">Mesh normals, then distance to the ground-truth scan</p>
+            </div>
+            <div class="col-md-6 clip-card">
+                <h4 class="text-center">Garden (Mip-NeRF 360)</h4>
+                <video class="video" id="clip-garden" loop playsinline muted preload="none" data-src="video/mip_garden.mp4"
+                    poster="video/mip_garden_poster.jpg" onplay="resizeAndPlay(this)"></video>
+                <canvas height=0 class="videoMerge" id="clip-gardenMerge"></canvas>
+                <p class="slider-caption text-center">Mesh normals</p>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 clip-card">
+                <h4 class="text-center">ScanNet++ 08bbbdcc3d</h4>
+                <video class="video" id="clip-scn08" loop playsinline muted preload="none" data-src="video/scn_08bbbdcc3d.mp4"
+                    poster="video/scn_08bbbdcc3d_poster.jpg" onplay="resizeAndPlay(this)"></video>
+                <canvas height=0 class="videoMerge" id="clip-scn08Merge"></canvas>
+                <p class="slider-caption text-center">Mesh normals, then distance to the laser scan</p>
+            </div>
+            <div class="col-md-6 clip-card">
+                <h4 class="text-center">ScanNet++ 39f36da05b</h4>
+                <video class="video" id="clip-scn39" loop playsinline muted preload="none" data-src="video/scn_39f36da05b.mp4"
+                    poster="video/scn_39f36da05b_poster.jpg" onplay="resizeAndPlay(this)"></video>
+                <canvas height=0 class="videoMerge" id="clip-scn39Merge"></canvas>
+                <p class="slider-caption text-center">Mesh normals, then distance to the laser scan</p>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-12 text-center">
+                <span class="dist-legend">Distance to ground truth&ensp;&tau;/2 <span class="bar"></span> 2&tau;</span>
+            </div>
+        </div>
+
+        <div class="row comp-margin">
+            <div class="col-md-8 col-md-offset-2">
+                <h3>Method</h3>
+                <p class="text-justify">
+                    For the multi-view loss, we warp a patch of the reference view into a neighbor view through the
+                    plane of the rendered depth and normal, and compare the two with the normalized cross-correlation
+                    (NCC). We build on the rasterizer of GGGS and optimize this loss jointly with a color loss (L1 and
+                    SSIM) and a depth-normal loss. Our two contributions decide
+                    <span class="c-orange">which neighbor</span> and <span class="c-blue">which pixels of the
+                    patch</span> the NCC compares.
+                </p>
+                <img class="figure-full" src="assets/img/multiview_loss.png" style="max-width: 720px;"
+                    alt="Multi-view loss: a patch of the reference view is compared with a neighbor view through the rendered depth and normal">
+            </div>
+        </div>
+
+        <div class="row comp-margin">
+            <div class="col-md-8 col-md-offset-2">
+                <h4 class="c-orange">Neighbor view selection</h4>
+                <p class="text-justify">
+                    The pose ranking of PGSR picks adjacent frames, which triangulate the Courthouse facade at about
+                    1&deg;. Once the geometry has formed, we score the candidate neighbors on the rendered depth and
+                    greedily pick wider-baseline views that together cover most of the reference image at a larger
+                    angle.
+                </p>
+            </div>
+            <div class="col-md-12">
+                <img class="figure-full" src="assets/img/neighbor_coverage.jpg"
+                    alt="First three neighbors of a reference view under the pose ranking of PGSR and under ours">
+                <p class="figure-caption text-center">
+                    The first three neighbors of a reference view under the pose ranking of PGSR (top) and ours
+                    (bottom), with their triangulation scores Q and the cumulative coverage that our greedy selection
+                    maximizes (right).
+                </p>
+            </div>
+        </div>
+
+        <div class="row comp-margin">
+            <div class="col-md-8 col-md-offset-2">
+                <h4 class="c-blue">Bilateral NCC window</h4>
+                <p class="text-justify">
+                    (a) A narrow window on a textureless surface gives the NCC too little signal.
+                    (b) A wide window gathers the faint intensity variation of the surface, but also reaches the
+                    background behind an edge, off the plane of the homography.
+                    (c) Our bilateral weights keep the samples close in intensity to the center and drop the
+                    background. Once the geometry has formed, we narrow the window to recover curved detail.
+                </p>
+            </div>
+            <div class="col-md-10 col-md-offset-1">
+                <img class="figure-full" src="assets/img/bilateral_window.png"
+                    alt="Narrow, wide, and bilateral NCC windows on a textureless wall in front of a background">
+            </div>
+        </div>
+
+        <div class="row comp-margin">
+            <div class="col-md-12">
+                <h3>Results</h3>
+                <p>
+                    One set of parameters for every dataset, mean of three seeds. Best results
+                    <span class="metric-first" style="padding: 0 5px;">first</span>,
+                    <span class="metric-second" style="padding: 0 5px;">second</span>,
+                    <span class="metric-third" style="padding: 0 5px;">third</span>; GeoSVR uses a monocular depth
+                    prior and is not ranked.
+                </p>
+
+                <h4>DTU &mdash; Chamfer distance (mm) &darr;</h4>
+                <div class="results-table-wrapper">
+                    <table class="results-table">
+<thead><tr><th>Method</th><th>24</th><th>37</th><th>40</th><th>55</th><th>63</th><th>65</th><th>69</th><th>83</th><th>97</th><th>105</th><th>106</th><th>110</th><th>114</th><th>118</th><th>122</th><th>Mean</th></tr></thead>
+<tbody>
+<tr class="section-label"><td colspan="17">Explicit</td></tr>
+<tr><td>PGSR</td><td class="metric-first">0.34</td><td>0.54</td><td>0.44</td><td>0.37</td><td class="metric-first">0.78</td><td>0.57</td><td>0.49</td><td>1.06</td><td class="metric-second">0.63</td><td class="metric-third">0.59</td><td>0.47</td><td class="metric-first">0.50</td><td class="metric-second">0.30</td><td class="metric-third">0.37</td><td class="metric-third">0.34</td><td>0.52</td></tr>
+<tr><td>RaDe-GS</td><td class="metric-second">0.37</td><td class="metric-second">0.50</td><td class="metric-second">0.28</td><td class="metric-second">0.31</td><td class="metric-first">0.78</td><td>0.48</td><td>0.46</td><td>1.05</td><td class="metric-third">0.64</td><td class="metric-second">0.52</td><td class="metric-third">0.33</td><td class="metric-second">0.57</td><td class="metric-third">0.31</td><td class="metric-second">0.33</td><td class="metric-third">0.34</td><td class="metric-second">0.48</td></tr>
+<tr><td>CoMe</td><td>0.43</td><td>0.70</td><td class="metric-third">0.34</td><td>0.39</td><td>0.92</td><td>0.70</td><td>0.67</td><td class="metric-second">1.03</td><td>1.19</td><td class="metric-first">0.50</td><td>0.49</td><td>1.05</td><td>0.47</td><td>0.41</td><td>0.40</td><td>0.65</td></tr>
+<tr><td>GGGS</td><td class="metric-second">0.37</td><td class="metric-second">0.50</td><td class="metric-first">0.27</td><td class="metric-second">0.31</td><td class="metric-third">0.81</td><td class="metric-second">0.43</td><td class="metric-second">0.42</td><td>1.05</td><td class="metric-third">0.64</td><td class="metric-second">0.52</td><td class="metric-second">0.32</td><td class="metric-third">0.58</td><td class="metric-second">0.30</td><td class="metric-first">0.31</td><td class="metric-second">0.33</td><td class="metric-second">0.48</td></tr>
+<tr><td>Gaussian Wrapping</td><td class="metric-third">0.40</td><td class="metric-third">0.51</td><td class="metric-first">0.27</td><td class="metric-third">0.32</td><td class="metric-third">0.81</td><td class="metric-third">0.46</td><td class="metric-third">0.45</td><td class="metric-third">1.04</td><td>0.65</td><td class="metric-second">0.52</td><td class="metric-third">0.33</td><td>0.59</td><td>0.32</td><td class="metric-second">0.33</td><td class="metric-third">0.34</td><td class="metric-third">0.49</td></tr>
+<tr><td>MeshSplatting</td><td>0.80</td><td>0.74</td><td>0.75</td><td>0.62</td><td>0.95</td><td>1.02</td><td>0.86</td><td>1.11</td><td>1.16</td><td>0.60</td><td>0.70</td><td>0.93</td><td>0.65</td><td>0.66</td><td>0.64</td><td>0.81</td></tr>
+<tr class="ours-row"><td><b>Ours</b></td><td class="metric-second">0.37</td><td class="metric-first">0.48</td><td class="metric-first">0.27</td><td class="metric-first">0.30</td><td class="metric-second">0.80</td><td class="metric-first">0.41</td><td class="metric-first">0.40</td><td class="metric-first">1.02</td><td class="metric-first">0.62</td><td class="metric-first">0.50</td><td class="metric-first">0.30</td><td class="metric-second">0.57</td><td class="metric-first">0.29</td><td class="metric-first">0.31</td><td class="metric-first">0.32</td><td class="metric-first">0.46</td></tr>
+<tr class="section-label"><td colspan="17">Depth prior</td></tr>
+<tr><td>GeoSVR</td><td>0.32</td><td>0.51</td><td>0.30</td><td>0.33</td><td>0.71</td><td>0.48</td><td>0.42</td><td>1.03</td><td>0.62</td><td>0.56</td><td>0.33</td><td>0.46</td><td>0.30</td><td>0.34</td><td>0.32</td><td>0.47</td></tr>
+</tbody>
+                    </table>
+                </div>
+
+                <h4 class="comp-margin">Tanks and Temples &mdash; F-score &uarr;</h4>
+                <div class="results-table-wrapper">
+                    <table class="results-table">
+<thead><tr><th>Method</th><th>Barn</th><th>Caterpillar</th><th>Courthouse</th><th>Ignatius</th><th>Meetingroom</th><th>Truck</th><th>Mean</th></tr></thead>
+<tbody>
+<tr class="section-label"><td colspan="8">Explicit</td></tr>
+<tr><td>PGSR</td><td>0.66</td><td>0.44</td><td>0.20</td><td class="metric-second">0.81</td><td>0.33</td><td class="metric-third">0.66</td><td>0.52</td></tr>
+<tr><td>RaDe-GS</td><td class="metric-third">0.69</td><td>0.41</td><td>0.18</td><td class="metric-third">0.80</td><td class="metric-third">0.40</td><td>0.62</td><td>0.52</td></tr>
+<tr><td>CoMe</td><td>0.53</td><td>0.47</td><td>0.33</td><td>0.78</td><td>0.37</td><td>0.63</td><td>0.52</td></tr>
+<tr><td>GGGS</td><td class="metric-second">0.70</td><td class="metric-second">0.56</td><td class="metric-second">0.38</td><td class="metric-second">0.81</td><td class="metric-second">0.42</td><td class="metric-second">0.70</td><td class="metric-second">0.60</td></tr>
+<tr><td>Gaussian Wrapping</td><td>0.65</td><td class="metric-third">0.50</td><td class="metric-third">0.35</td><td>0.75</td><td>0.39</td><td>0.61</td><td class="metric-third">0.54</td></tr>
+<tr><td>MeshSplatting</td><td>0.35</td><td>0.28</td><td>0.22</td><td>0.51</td><td>0.20</td><td>0.48</td><td>0.34</td></tr>
+<tr class="ours-row"><td><b>Ours</b></td><td class="metric-first">0.74</td><td class="metric-first">0.59</td><td class="metric-first">0.45</td><td class="metric-first">0.88</td><td class="metric-first">0.48</td><td class="metric-first">0.71</td><td class="metric-first">0.64</td></tr>
+<tr class="section-label"><td colspan="8">Depth prior</td></tr>
+<tr><td>GeoSVR</td><td>0.68</td><td>0.49</td><td>0.34</td><td>0.83</td><td>0.37</td><td>0.66</td><td>0.56</td></tr>
+</tbody>
+                    </table>
+                </div>
+
+                <h4 class="comp-margin">ScanNet++ &mdash; F-score at 5&thinsp;cm &uarr;</h4>
+                <div class="results-table-wrapper">
+                    <table class="results-table">
+<thead><tr><th>Method</th><th>5a269ba6fe</th><th>08bbbdcc3d</th><th>39f36da05b</th><th>dc263dfbf0</th><th>ef18cf0708</th><th>fb564c935d</th><th>Mean</th><th>Time</th></tr></thead>
+<tbody>
+<tr class="section-label"><td colspan="9">Explicit</td></tr>
+<tr><td>PGSR</td><td>0.713</td><td class="metric-third">0.773</td><td>0.647</td><td class="metric-third">0.789</td><td>0.462</td><td>0.726</td><td>0.685</td><td>33.4&thinsp;m</td></tr>
+<tr><td>RaDe-GS</td><td class="metric-second">0.757</td><td class="metric-second">0.785</td><td class="metric-third">0.689</td><td class="metric-second">0.801</td><td class="metric-third">0.648</td><td class="metric-second">0.778</td><td class="metric-second">0.743</td><td>11.9&thinsp;m</td></tr>
+<tr><td>CoMe</td><td>0.689</td><td>0.756</td><td>0.670</td><td>0.744</td><td>0.561</td><td>0.691</td><td>0.685</td><td>30.3&thinsp;m</td></tr>
+<tr><td>GGGS</td><td>0.719</td><td>0.752</td><td>0.664</td><td>0.777</td><td class="metric-second">0.650</td><td>0.696</td><td class="metric-third">0.710</td><td>16.2&thinsp;m</td></tr>
+<tr><td>Gaussian Wrapping</td><td class="metric-third">0.725</td><td>0.722</td><td class="metric-second">0.693</td><td>0.755</td><td>0.593</td><td class="metric-third">0.745</td><td>0.705</td><td>22.7&thinsp;m</td></tr>
+<tr><td>MeshSplatting</td><td>0.628</td><td>0.688</td><td>0.621</td><td>0.663</td><td>0.466</td><td>0.686</td><td>0.625</td><td>23.4&thinsp;m</td></tr>
+<tr class="ours-row"><td><b>Ours</b></td><td class="metric-first">0.784</td><td class="metric-first">0.828</td><td class="metric-first">0.724</td><td class="metric-first">0.843</td><td class="metric-first">0.699</td><td class="metric-first">0.799</td><td class="metric-first">0.780</td><td>16.8&thinsp;m</td></tr>
+<tr class="section-label"><td colspan="9">Depth prior</td></tr>
+<tr><td>GeoSVR</td><td>0.848</td><td>0.787</td><td>0.776</td><td>0.758</td><td>0.817</td><td>0.837</td><td>0.804</td><td>47.1&thinsp;m</td></tr>
+</tbody>
+                    </table>
+                </div>
+                <p class="results-caption">
+                    Time: training and meshing per scene. On these textureless rooms GeoSVR leads with its monocular
+                    depth prior (0.804); replacing its neighbor selection and NCC term with our loss raises its F-score
+                    to 0.822.
+                </p>
+            </div>
+        </div>
+
+        <div class="row comp-margin">
+            <div class="col-md-12">
+                <h3>Qualitative Results</h3>
+                <img class="figure-full" src="assets/img/qualitative.jpg"
+                    alt="Mesh normals of PGSR, GGGS, Gaussian Wrapping, and ours on ScanNet++, Tanks and Temples, and Mip-NeRF 360">
+                <p class="figure-caption text-center">
+                    Mesh normals in the regions boxed in the top row. On the textureless walls and ceilings of
+                    ScanNet++, our meshes stay flat where the baselines bulge or ripple. On Tanks and Temples, they
+                    keep the Courthouse capital and the Barn boards.
+                </p>
+            </div>
+        </div>
+
+        <div class="row comp-margin">
+            <div class="col-md-8 col-md-offset-2">
+                <h3>Citation</h3>
+                <pre style="font-size: 12px;">
+@article{derebotti2026tgam,
+  title   = {Triangulation-Guided and Adaptive Matching for 3DGS Surface Reconstruction},
+  author  = {De Rebotti, Lorenzo and Giacomini, Emanuele and Di Giammarino, Luca and Oswald, Martin R. and Grisetti, Giorgio},
+  journal = {arXiv preprint arXiv:2612.08286},
+  year    = {2026}
+}</pre>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-8 col-md-offset-2">
+                <h3>Acknowledgements</h3>
+                <p class="text-justify">
+                    This work was partially supported by the Italian Space Agency (ASI) under the framework of the
+                    PEGASUS Agreement/Contract No. 2025-5-I.0.
+                    The website template was borrowed from <a href="http://mgharbi.com/">Michaël Gharbi</a> and
+                    <a href="https://jonbarron.info/mipnerf360/">MipNeRF360</a>.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // A clip downloads when it nears the viewport. Playing it (autoplay, or the controls where autoplay is
+        // refused, e.g. iOS low-power mode) swaps the video for the slider canvas (resizeAndPlay).
+        const clipObserver = new IntersectionObserver(entries => entries.forEach(e => {
+            if (!e.isIntersecting) return;
+            const v = e.target;
+            clipObserver.unobserve(v);
+            v.src = v.dataset.src;
+            v.play().catch(() => { v.controls = true; });
+        }), { rootMargin: "300px" });
+        document.querySelectorAll("video[data-src]").forEach(v => clipObserver.observe(v));
+    </script>
+</body>
+
+</html>
